@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sniper</title>
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sniper">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Sniper</h1>
+  <span id="status" class="status off">Arrêté</span>
+  <span id="mode" class="badge paper">PAPER</span>
+</header>
+
+<section class="hero" id="hero">
+  <div class="cap">
+    <span class="label">Capital</span>
+    <b id="capital">—</b>
+    <span id="day">—</span>
+  </div>
+  <div class="mini">
+    <div><b id="npos">0/5</b><span>positions</span></div>
+    <div><b id="nwatch">0</b><span>surveillés</span></div>
+    <div><b id="nseen">0</b><span>vus</span></div>
+  </div>
+  <button id="toggle" class="big go">Démarrer le bot</button>
+  <div id="notes" class="notes"></div>
+</section>
+
+<main>
+  <section id="tab-positions">
+    <h2>Positions</h2>
+    <div id="positions"></div>
+  </section>
+
+  <section id="tab-activity" hidden>
+    <h2>Entonnoir</h2>
+    <div id="funnel" class="funnel"></div>
+    <h3>Pourquoi le bot n’achète pas</h3>
+    <ul id="rejects" class="rejects"></ul>
+    <h3>Journal</h3>
+    <ul id="log" class="log"></ul>
+  </section>
+
+  <section id="tab-stats" hidden>
+    <h2 id="statsmode">Résultats</h2>
+    <div id="gate" class="gate"></div>
+    <div id="kpis" class="kpis"></div>
+    <h3>Sorties</h3>
+    <div id="exits"></div>
+    <h3>Derniers trades</h3>
+    <ul id="trades" class="trades"></ul>
+  </section>
+
+  <section id="tab-settings" hidden>
+    <h2>Réglages</h2>
+    <div id="settings"></div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button id="nav-positions" aria-current="true">Positions</button>
+  <button id="nav-activity">Activité</button>
+  <button id="nav-stats">Stats</button>
+  <button id="nav-settings">Réglages</button>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>

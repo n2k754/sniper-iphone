@@ -1,0 +1,29 @@
+{
+  "name": "memecoin-sniper",
+  "version": "1.0.0",
+  "description": "Bot de sniping de memecoins Solana (pump.fun -> PumpSwap) avec filtres anti-rug, paper trading et pilotage Telegram",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "report": "tsx scripts/report.ts",
+    "replay": "tsx scripts/replay.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web/tsconfig.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "build:web": "node web/build.mjs"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "tweetnacl": "^1.0.3",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
