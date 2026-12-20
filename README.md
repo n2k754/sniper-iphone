@@ -4,10 +4,16 @@
 
 Le bot complet tourne **dans Safari**, sans serveur, sans Telegram : même stratégie, mêmes filtres anti-rug, mêmes règles de sortie et de risque, paper trading d'abord.
 
-1. Ouvre l'adresse de l'app dans **Safari**.
-2. Bouton Partager → **Sur l'écran d'accueil**. L'app « Sniper » apparaît comme une vraie app.
-3. Ouvre-la, va dans **Réglages**, colle ton URL RPC (clé gratuite sur helius.dev), puis **Enregistrer** et **Tester la connexion**.
-4. Reviens sur **Positions** → **Démarrer le bot**.
+Aucun ordinateur n'est nécessaire : tout se fait sur l'iPhone.
+
+1. Ouvre **https://n2k754.github.io/sniper-iphone/** dans **Safari**.
+2. Un guide s'affiche et accompagne chaque étape :
+   - installer l'app (Partager › **Sur l'écran d'accueil**) ;
+   - créer une clé gratuite sur helius.dev et la coller avec le bouton **Coller** ;
+   - choisir le capital à simuler.
+3. Ouvre **Sniper** depuis l'écran d'accueil et démarre le bot.
+
+Le guide peut être relancé depuis Réglages. L'onglet Stats permet d'**exporter les résultats en CSV** via le menu Partager d'iOS (Fichiers, Notes, Mail).
 
 **Limite d'iOS** : le bot ne travaille que si l'app est ouverte **et l'écran allumé** (iOS met les pages en pause en arrière-plan). Mets ton iPhone en charge et règle *Luminosité › Verrouillage auto* sur *Jamais* pendant les sessions. Au retour de veille, le bot reprend proprement : il oublie les tokens dont il a raté des transactions et attend un prix frais pour les positions ouvertes.
 

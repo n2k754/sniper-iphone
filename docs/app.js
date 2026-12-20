@@ -3943,6 +3943,163 @@ capital : ${this.risk.state.equitySol.toFixed(3)} SOL`
     }
   ];
 
+  // web/src/onboarding.ts
+  function isStandalone() {
+    return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  }
+  var isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  var SHARE_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-label="Partager" role="img"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+  var PUBLIC_RPC = "https://api.mainnet-beta.solana.com";
+  function runOnboarding(settings2, save, onDone) {
+    const draft = { ...settings2 };
+    const root = document.createElement("div");
+    root.className = "onb";
+    document.body.appendChild(root);
+    const steps = [
+      {
+        id: "welcome",
+        html: () => `<h2>Bienvenue</h2>
+        <p>Ce bot rep\xE8re les nouveaux memecoins Solana sur pump.fun, \xE9carte ceux qui ressemblent \xE0 des arnaques, et g\xE8re les sorties tout seul.</p>
+        <p><b>Il d\xE9marre en simulation (paper)</b> : aucun SOL n\u2019est engag\xE9. Le vrai trading n\u2019est possible qu\u2019apr\xE8s 100 trades simul\xE9s rentables, frais compris.</p>
+        <p class="warn">La plupart des memecoins finissent \xE0 z\xE9ro. Ne mets jamais en jeu de l\u2019argent que tu ne peux pas perdre.</p>
+        <button class="big go" data-next>Commencer</button>`
+      },
+      {
+        id: "install",
+        skip: () => isStandalone(),
+        html: () => `<h2>Installer l\u2019app</h2>
+        ${isIos() ? `<ol class="steps">
+                <li>Appuie sur <b>Partager</b> <span class="ico">${SHARE_ICON}</span> en bas de Safari (ou en haut sur iPad).</li>
+                <li>Fais d\xE9filer et choisis <b>Sur l\u2019\xE9cran d\u2019accueil</b>, puis <b>Ajouter</b>.</li>
+                <li>Ferme Safari et ouvre <b>Sniper</b> depuis ton \xE9cran d\u2019accueil.</li>
+              </ol>
+              <p class="warn">Important : sur iPhone, l\u2019app de l\u2019\xE9cran d\u2019accueil et Safari ne partagent pas leurs donn\xE9es. Fais les r\xE9glages <b>dans l\u2019app</b>, pas ici. En plus, iOS peut effacer les donn\xE9es d\u2019un site Safari inutilis\xE9 pendant 7 jours, pas celles d\u2019une app de l\u2019\xE9cran d\u2019accueil.</p>` : `<p>Ouvre cette page dans <b>Safari sur ton iPhone</b>, puis Partager \u203A <b>Sur l\u2019\xE9cran d\u2019accueil</b>. Sur Android : menu \u22EE \u203A <b>Ajouter \xE0 l\u2019\xE9cran d\u2019accueil</b>.</p>`}
+        <button class="ghost" data-next>Continuer quand m\xEAme ici</button>`
+      },
+      {
+        id: "rpc",
+        html: () => `<h2>Connexion \xE0 Solana</h2>
+        <p>Le bot a besoin d\u2019un acc\xE8s \xE0 la blockchain (un \xAB RPC \xBB) pour faire ses contr\xF4les anti-arnaque. Helius en donne un gratuit, en 2 minutes depuis ton t\xE9l\xE9phone :</p>
+        <ol class="steps">
+          <li>Ouvre <a href="https://www.helius.dev" target="_blank" rel="noopener">helius.dev</a> et cr\xE9e un compte gratuit (\xAB Start for free \xBB).</li>
+          <li>Sur ton tableau de bord, copie l\u2019URL <b>Mainnet</b> (elle commence par <code>https://mainnet.helius-rpc.com/?api-key=</code>).</li>
+          <li>Reviens ici et appuie sur <b>Coller</b>.</li>
+        </ol>
+        <label><span>URL du RPC</span><input id="onb-rpc" type="url" autocapitalize="off" autocomplete="off" placeholder="https://mainnet.helius-rpc.com/?api-key=\u2026" value="${draft.RPC_URL ?? ""}"></label>
+        <div class="two"><button class="ghost" id="onb-paste">Coller</button><button class="ghost" id="onb-test">Tester</button></div>
+        <p id="onb-out" class="muted"></p>
+        <button class="big go" id="onb-rpc-ok">Continuer</button>
+        <button class="link" id="onb-public">Essayer sans compte (RPC public, beaucoup plus lent)</button>`,
+        bind: (r, next) => {
+          const input = r.querySelector("#onb-rpc");
+          const out2 = r.querySelector("#onb-out");
+          const test = async () => {
+            const url = input.value.trim();
+            if (!/^https:\/\//.test(url)) {
+              out2.textContent = "L\u2019URL doit commencer par https://";
+              return false;
+            }
+            out2.textContent = "Test en cours\u2026";
+            try {
+              const slot = await new Rpc(url).call("getSlot", []);
+              out2.textContent = `\u2705 Connect\xE9 \xE0 Solana (bloc ${slot.toLocaleString("fr-FR")})`;
+              return true;
+            } catch (e) {
+              out2.textContent = `\u274C ${e.message}. V\xE9rifie l\u2019URL copi\xE9e.`;
+              return false;
+            }
+          };
+          r.querySelector("#onb-paste").addEventListener("click", async () => {
+            try {
+              input.value = (await navigator.clipboard.readText()).trim();
+              void test();
+            } catch {
+              out2.textContent = "Appuie longuement dans le champ puis \xAB Coller \xBB.";
+              input.focus();
+            }
+          });
+          r.querySelector("#onb-test").addEventListener("click", () => void test());
+          r.querySelector("#onb-rpc-ok").addEventListener("click", async () => {
+            if (!await test()) return;
+            draft.RPC_URL = input.value.trim();
+            next();
+          });
+          r.querySelector("#onb-public").addEventListener("click", () => {
+            draft.RPC_URL = PUBLIC_RPC;
+            next();
+          });
+        }
+      },
+      {
+        id: "capital",
+        html: () => `<h2>Capital de simulation</h2>
+        <p>Avec combien de SOL veux-tu simuler ? Chaque trade engage ${draft.RISK_PER_TRADE_PCT || "0,75"} % de ce capital.</p>
+        <label><span>Capital fictif (SOL)</span><input id="onb-cap" type="text" inputmode="decimal" value="${draft.CAPITAL_SOL || "10"}"></label>
+        <p class="muted">En dessous d\u2019environ 10 SOL, les frais fixes de chaque transaction mangent une grosse part des gains : simule avec le capital que tu comptes vraiment utiliser.</p>
+        <button class="big go" id="onb-cap-ok">Continuer</button>`,
+        bind: (r, next) => {
+          r.querySelector("#onb-cap-ok").addEventListener("click", () => {
+            const v = Number(r.querySelector("#onb-cap").value.replace(",", "."));
+            if (!(v > 0)) return;
+            draft.CAPITAL_SOL = String(v);
+            next();
+          });
+        }
+      },
+      {
+        id: "ready",
+        html: () => `<h2>C\u2019est pr\xEAt</h2>
+        <ul class="steps">
+          <li>Le bot ne travaille que <b>si l\u2019app est ouverte et l\u2019\xE9cran allum\xE9</b> : iOS le met en pause sinon.</li>
+          <li>Branche ton iPhone et r\xE8gle <b>R\xE9glages \u203A Luminosit\xE9 et affichage \u203A Verrouillage automatique \u203A Jamais</b> pendant les sessions.</li>
+          <li>Suis les r\xE9sultats dans l\u2019onglet <b>Stats</b>. Tous les seuils de la strat\xE9gie sont modifiables dans <b>R\xE9glages</b>.</li>
+        </ul>
+        <button class="big go" data-next>D\xE9marrer le bot</button>`
+      }
+    ];
+    let i = 0;
+    const show = () => {
+      while (i < steps.length && steps[i].skip?.()) i++;
+      if (i >= steps.length) {
+        draft.ONBOARDED = "true";
+        save(draft);
+        root.remove();
+        onDone();
+        return;
+      }
+      const st = steps[i];
+      const shown = steps.filter((s) => !s.skip?.());
+      const pos = shown.indexOf(st);
+      root.innerHTML = `<div class="onb-card"><div class="dots">${shown.map((_, k) => `<i class="${k <= pos ? "on" : ""}"></i>`).join("")}</div>${st.html()}</div>`;
+      const next = () => {
+        i++;
+        show();
+      };
+      root.querySelectorAll("[data-next]").forEach((b) => b.addEventListener("click", next));
+      st.bind?.(root, next);
+      root.scrollTop = 0;
+    };
+    show();
+  }
+  async function shareCsv(filename, csv) {
+    const file = new File([csv], filename, { type: "text/csv" });
+    const nav = navigator;
+    try {
+      if (nav.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return "R\xE9sultats partag\xE9s.";
+      }
+    } catch (e) {
+      if (e.name === "AbortError") return "";
+    }
+    try {
+      await navigator.clipboard.writeText(csv);
+      return "R\xE9sultats copi\xE9s : colle-les dans Notes ou un e-mail.";
+    } catch {
+      return "Partage impossible sur cet appareil.";
+    }
+  }
+
   // web/src/store.ts
   var DB = "sniper";
   var OS = "kv";
@@ -4119,7 +4276,19 @@ capital : ${this.risk.state.equitySol.toFixed(3)} SOL`
       renderHeader();
       if (tab === "positions") renderPositions();
     }, 1e3);
-    if (engine.positions.size) start();
+    void navigator.storage?.persist?.().catch(() => {
+    });
+    if (settings.ONBOARDED !== "true") {
+      runOnboarding(settings, (s) => saveSettings(s), () => {
+        sessionStorage.setItem("autostart", "1");
+        location.reload();
+      });
+      return;
+    }
+    if (engine.positions.size || sessionStorage.getItem("autostart")) {
+      sessionStorage.removeItem("autostart");
+      start();
+    }
   }
   function paperStats() {
     return computeStats(store.readLines("trades-paper.jsonl"));
@@ -4214,7 +4383,10 @@ capital : ${this.risk.state.equitySol.toFixed(3)} SOL`
     if (startupError) notes.push(startupError);
     if (running && !wakeLock) notes.push("Garde cette page ouverte et l\u2019\xE9cran allum\xE9 : iOS met le bot en pause en arri\xE8re-plan. R\xE9glages iPhone \u203A Luminosit\xE9 \u203A Verrouillage auto : Jamais.");
     if (running && blockers.length) notes.push(`Entr\xE9es bloqu\xE9es : ${blockers.join(", ")}`);
-    if (!settings.RPC_URL) notes.push("Ajoute ton URL RPC dans R\xE9glages (le RPC public est trop limit\xE9).");
+    if (!settings.RPC_URL || settings.RPC_URL.includes("api.mainnet-beta.solana.com"))
+      notes.push("RPC public : les contr\xF4les anti-arnaque seront lents. Ajoute une URL Helius gratuite dans R\xE9glages.");
+    if (!isStandalone() && /iPhone|iPad/.test(navigator.userAgent))
+      notes.push("Tu es dans Safari : installe l\u2019app (Partager \u203A Sur l\u2019\xE9cran d\u2019accueil) et utilise-la depuis l\u2019\xE9cran d\u2019accueil.");
     $("notes").innerHTML = notes.map((n) => `<p>${esc(n)}</p>`).join("");
   }
   function renderTabs() {
@@ -4305,6 +4477,7 @@ capital : ${this.risk.state.equitySol.toFixed(3)} SOL`
     </fieldset>` + GROUPS.map((g) => `<fieldset><legend>${esc(g.title)}</legend>${g.fields.map(field).join("")}</fieldset>`).join("") + `<div class="actions"><button class="big go" id="save">Enregistrer</button>
       <button class="ghost" id="test">Tester la connexion</button>
       <div id="testout"></div>
+      <button class="ghost" id="guide">Revoir le guide de d\xE9marrage</button>
       <button class="ghost danger" id="reset">Effacer les donn\xE9es paper</button></div>`;
     showWalletPub();
   }
@@ -4351,7 +4524,19 @@ capital : ${this.risk.state.equitySol.toFixed(3)} SOL`
         pushActivity(await engine.sellAll(), "info");
         renderPositions();
       } else if (el.id === "save") saveFromForm();
-      else if (el.id === "test") void testConnection();
+      else if (el.id === "guide") {
+        if (running) stop();
+        saveSettings({ ...settings, ONBOARDED: "false" });
+        location.reload();
+      } else if (el.id === "share") {
+        const trades = store.readLines(`trades-${exec.kind}.jsonl`);
+        const head = "ouverture;fermeture;token;mint;mise_sol;recupere_sol;pnl_sol;pnl_pct;gain_max_pct;sorties";
+        const rows = trades.map(
+          (t) => [new Date(t.openedAt).toLocaleString("fr-FR"), new Date(t.closedAt).toLocaleString("fr-FR"), t.symbol, t.mint, t.costSol.toFixed(5), t.proceedsSol.toFixed(5), t.pnlSol.toFixed(5), t.pnlPct.toFixed(2), t.maxGainPct.toFixed(1), t.exitReasons.join(" > ")].map((v) => String(v).replace(/;/g, ",")).join(";")
+        );
+        const msg = await shareCsv(`sniper-${exec.kind}-${(/* @__PURE__ */ new Date()).toLocaleDateString("fr-FR").replace(/\//g, "-")}.csv`, [head, ...rows].join("\n"));
+        if (msg) $("sharemsg").textContent = msg;
+      } else if (el.id === "test") void testConnection();
       else if (el.id === "reset") {
         if (el.dataset.armed !== "1") {
           el.dataset.armed = "1";

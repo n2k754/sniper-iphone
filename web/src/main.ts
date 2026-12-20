@@ -12,6 +12,7 @@ import type { ClosedTrade } from '../../src/types.js';
 import { BrowserFeed } from './feed.js';
 import { BrowserLiveExecutor, keypairFromBase58 } from './live.js';
 import { configFrom, GROUPS, loadSettings, saveSettings, type Settings } from './settings.js';
+import { isStandalone, runOnboarding, shareCsv } from './onboarding.js';
 import { IdbStore } from './store.js';
 
 // ------------------------------------------------------------------ utilitaires
@@ -131,8 +132,22 @@ async function boot() {
     if (tab === 'positions') renderPositions();
   }, 1000);
 
+  // Demande à iOS de ne pas effacer les données de l'app
+  void navigator.storage?.persist?.().catch(() => {});
+
+  if (settings.ONBOARDED !== 'true') {
+    runOnboarding(settings, (s) => saveSettings(s), () => {
+      sessionStorage.setItem('autostart', '1');
+      location.reload();
+    });
+    return;
+  }
+
   // Les positions restaurées doivent être surveillées : on relance automatiquement
-  if (engine.positions.size) start();
+  if (engine.positions.size || sessionStorage.getItem('autostart')) {
+    sessionStorage.removeItem('autostart');
+    start();
+  }
 }
 
 function paperStats(): Stats {
@@ -237,7 +252,10 @@ function renderHeader() {
   if (startupError) notes.push(startupError);
   if (running && !wakeLock) notes.push('Garde cette page ouverte et l’écran allumé : iOS met le bot en pause en arrière-plan. Réglages iPhone › Luminosité › Verrouillage auto : Jamais.');
   if (running && blockers.length) notes.push(`Entrées bloquées : ${blockers.join(', ')}`);
-  if (!settings.RPC_URL) notes.push('Ajoute ton URL RPC dans Réglages (le RPC public est trop limité).');
+  if (!settings.RPC_URL || settings.RPC_URL.includes('api.mainnet-beta.solana.com'))
+    notes.push('RPC public : les contrôles anti-arnaque seront lents. Ajoute une URL Helius gratuite dans Réglages.');
+  if (!isStandalone() && /iPhone|iPad/.test(navigator.userAgent))
+    notes.push('Tu es dans Safari : installe l’app (Partager › Sur l’écran d’accueil) et utilise-la depuis l’écran d’accueil.');
   $('notes').innerHTML = notes.map((n) => `<p>${esc(n)}</p>`).join('');
 }
 
@@ -366,6 +384,7 @@ function renderSettings() {
     `<div class="actions"><button class="big go" id="save">Enregistrer</button>
       <button class="ghost" id="test">Tester la connexion</button>
       <div id="testout"></div>
+      <button class="ghost" id="guide">Revoir le guide de démarrage</button>
       <button class="ghost danger" id="reset">Effacer les données paper</button></div>`;
   showWalletPub();
 }
@@ -416,7 +435,21 @@ function bindUi() {
       pushActivity(await engine.sellAll(), 'info');
       renderPositions();
     } else if (el.id === 'save') saveFromForm();
-    else if (el.id === 'test') void testConnection();
+    else if (el.id === 'guide') {
+      if (running) stop();
+      saveSettings({ ...settings, ONBOARDED: 'false' });
+      location.reload();
+    } else if (el.id === 'share') {
+      const trades = store.readLines<ClosedTrade>(`trades-${exec.kind}.jsonl`);
+      const head = 'ouverture;fermeture;token;mint;mise_sol;recupere_sol;pnl_sol;pnl_pct;gain_max_pct;sorties';
+      const rows = trades.map((t) =>
+        [new Date(t.openedAt).toLocaleString('fr-FR'), new Date(t.closedAt).toLocaleString('fr-FR'), t.symbol, t.mint, t.costSol.toFixed(5), t.proceedsSol.toFixed(5), t.pnlSol.toFixed(5), t.pnlPct.toFixed(2), t.maxGainPct.toFixed(1), t.exitReasons.join(' > ')]
+          .map((v) => String(v).replace(/;/g, ','))
+          .join(';'),
+      );
+      const msg = await shareCsv(`sniper-${exec.kind}-${new Date().toLocaleDateString('fr-FR').replace(/\//g, '-')}.csv`, [head, ...rows].join('\n'));
+      if (msg) $('sharemsg').textContent = msg;
+    } else if (el.id === 'test') void testConnection();
     else if (el.id === 'reset') {
       if (el.dataset.armed !== '1') {
         el.dataset.armed = '1';
